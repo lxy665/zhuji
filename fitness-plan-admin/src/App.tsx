@@ -8,7 +8,7 @@ import { Insights } from './Insights';
 import { Settings } from './Settings';
 import { OperationsPage } from './OperationsPage';
 import { PasswordField } from './PasswordField';
-import { passwordPolicyError, passwordPolicyHint } from './passwordPolicy';
+import { passwordLengthError, passwordPolicyError, passwordPolicyHint } from './passwordPolicy';
 import { PageRefresh, RefreshButton } from './PageRefresh';
 import { CommandPalette, GlassNav } from './GlassNavigation';
 import { LiquidGlass } from './LiquidGlass';
@@ -54,6 +54,8 @@ function Login({ onLogin, onExpired, notice }: { onLogin: (session: AdminSession
         }
         return;
       }
+      const invalidPassword = passwordLengthError(password);
+      if (invalidPassword) { setFailure(invalidPassword); return; }
       const session = await AdminSession.signIn(String(form.get('email')).trim(), password, onExpired,
         form.get('otp') ? String(form.get('otp')) : undefined);
       onLogin(session);

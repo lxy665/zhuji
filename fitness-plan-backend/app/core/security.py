@@ -19,7 +19,7 @@ AUDIENCE = "fitplan-api"
 ALGORITHM = "HS256"
 PASSWORDS = PasswordHasher()
 MIN_PASSWORD_LENGTH = 8
-MAX_PASSWORD_LENGTH = 128
+MAX_PASSWORD_LENGTH = 20
 
 
 def password_policy_error(password: str) -> str | None:

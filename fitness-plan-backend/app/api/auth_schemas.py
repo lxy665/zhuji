@@ -16,7 +16,9 @@ def validate_new_password(value: SecretStr) -> SecretStr:
 
 Password = Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH),
                      AfterValidator(validate_new_password)]
-CurrentPassword = Annotated[SecretStr, Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
+# Keep legacy passwords usable for re-authentication and password replacement.
+CurrentPassword = Annotated[SecretStr, Field(min_length=1, max_length=128)]
+LoginPassword = Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)]
 Metric = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3)]
 
 
@@ -42,7 +44,7 @@ class ResetPassword(EmailCode):
 
 class Login(Input):
     email: EmailStr
-    password: CurrentPassword
+    password: LoginPassword
     otp: Annotated[SecretStr, Field(min_length=6, max_length=6)] | None = None
 
 

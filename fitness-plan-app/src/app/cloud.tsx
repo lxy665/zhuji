@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/cloudApi';
 import { useCloud } from '@/lib/cloudProvider';
 import type { EventPayload, SectionKind } from '@/lib/cloudState';
 import { confirmDialog } from '@/lib/dialog';
-import { passwordPolicyError, passwordPolicyHint } from '@/lib/passwordPolicy';
+import { passwordLengthError, passwordPolicyError, passwordPolicyHint } from '@/lib/passwordPolicy';
 import { useApp } from '@/lib/store';
 import { font, radius, space, useColors } from '@/theme';
 
@@ -100,9 +100,9 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
 
   const login = () => void run(async () => {
     if (!email.trim()) throw new Error('请输入邮箱');
-    if ((registering || loginMode === 'password') && !password) throw new Error('请输入密码');
-    if (registering) {
-      const invalidPassword = passwordPolicyError(password);
+    if (registering || loginMode === 'password') {
+      if (!password) throw new Error('请输入密码');
+      const invalidPassword = registering ? passwordPolicyError(password) : passwordLengthError(password);
       if (invalidPassword) throw new Error(invalidPassword);
     }
     if (requiresCode && !/^\d{6}$/.test(code)) throw new Error('请输入 6 位邮箱验证码');

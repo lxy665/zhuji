@@ -187,7 +187,9 @@ export function EventCard({
                   size={font.small}
                   weight="600"
                   numberOfLines={1}
-                  style={st === 'done' ? { color: c.textMuted, textDecorationLine: 'line-through' } : undefined}>
+                  key={st === 'done' ? 'done' : 'open'}
+                  color={st === 'done' ? c.textMuted : undefined}
+                  style={{ textDecorationLine: st === 'done' ? 'line-through' : 'none' }}>
                   {item.action}
                 </T>
                 <T size={font.tiny} color={act ? c.textSecondary : c.textMuted} numberOfLines={1}>
