@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "铸己",
+    "slug": "fitness-plan-app",
+    "version": "3.3.9",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "fitnessplanapp",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.fitplan.app",
+      "versionCode": 69,
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "blockedPermissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
+      "adaptiveIcon": {
+        "backgroundColor": "#7FADF6",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#76ABF9",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 192
+        }
+      ],
+      "expo-sharing",
+      "expo-notifications",
+      ["expo-image-picker", {
+        "photosPermission": "允许铸己选择你指定的相册照片，作为本机背景。",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }],
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
+  }
+}

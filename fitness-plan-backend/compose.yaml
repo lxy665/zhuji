@@ -1,0 +1,71 @@
+name: fitplan-docker
+
+x-backend-environment: &backend-environment
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_NAME: ${DB_NAME:-fitplan_dev}
+  DB_USER: ${DB_USER:-fitplan_dev}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.compose}
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-fitplan_dev}
+      MYSQL_USER: ${DB_USER:-fitplan_dev}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.compose}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.compose}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1 --user="$${MYSQL_USER}" --database="$${MYSQL_DATABASE}" --execute="SELECT 1"'
+      interval: 5s
+      timeout: 4s
+      retries: 15
+      start_period: 30s
+
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME:-fitplan-docker}-api:local
+    pull_policy: never
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    environment: *backend-environment
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  api:
+    image: ${COMPOSE_PROJECT_NAME:-fitplan-docker}-api:local
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-18080}:8000"
+    environment:
+      <<: *backend-environment
+      APP_ENV: ${APP_ENV:-development}
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET in .env.compose}
+      AUTH_ACCESS_SECONDS: ${AUTH_ACCESS_SECONDS:-900}
+      AUTH_REFRESH_DAYS: ${AUTH_REFRESH_DAYS:-14}
+      AUTH_ATTEMPT_LIMIT: ${AUTH_ATTEMPT_LIMIT:-10}
+      SMTP_HOST: ${SMTP_HOST:-smtp.qq.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-deepseek-flash}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  mysql_data:

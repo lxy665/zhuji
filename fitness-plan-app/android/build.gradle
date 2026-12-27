@@ -1,0 +1,46 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    def kotlinVersion = findProperty('android.kotlinVersion')
+    classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+allprojects {
+  repositories {
+    google()
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+if (System.getProperty("os.name").startsWith("Windows")) {
+  // Shorten generated object paths for CMake/Ninja when the checkout is on Windows.
+  allprojects { subproject ->
+    ["com.android.application", "com.android.library"].each { pluginId ->
+      subproject.pluginManager.withPlugin(pluginId) {
+        def isApp = subproject.path == ":app"
+        def stagingName = isApp ? "a" : Integer.toHexString(subproject.path.hashCode())
+        def staging = new File(rootProject.projectDir, ".cxx/" + stagingName)
+        subproject.androidComponents.finalizeDsl { androidDsl ->
+          androidDsl.externalNativeBuild.cmake.buildStagingDirectory(staging)
+          // Nested React Native codegen targets need room for a hash and the object filename.
+          def objectPathLimit = isApp ? 255 : 220
+          androidDsl.defaultConfig.externalNativeBuild.cmake.arguments("-DCMAKE_OBJECT_PATH_MAX=" + objectPathLimit)
+        }
+      }
+    }
+  }
+}
+
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"

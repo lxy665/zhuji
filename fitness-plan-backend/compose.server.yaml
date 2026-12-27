@@ -1,0 +1,29 @@
+name: fitplan-server
+
+services:
+  api:
+    ports: !override
+      - "${FITPLAN_LAN_IP:?Set FITPLAN_LAN_IP}:${FITPLAN_APP_PORT:-8000}:8000"
+      - "127.0.0.1:${FITPLAN_ADMIN_LOCAL_PORT:-4173}:8080"
+      - "${FITPLAN_LAN_IP:?Set FITPLAN_LAN_IP}:${FITPLAN_ADMIN_LAN_PORT:-4173}:8443"
+  admin:
+    image: ${COMPOSE_PROJECT_NAME:-fitplan-server}-admin:local
+    build: ../fitness-plan-admin
+    restart: unless-stopped
+    network_mode: service:api
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    volumes:
+      - type: bind
+        source: ../fitness-plan-admin/.lan-tls
+        target: /run/fitplan/tls
+        read_only: true
+        bind:
+          create_host_path: false
