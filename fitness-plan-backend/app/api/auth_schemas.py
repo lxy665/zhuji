@@ -2,10 +2,17 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
+from pydantic import AfterValidator, BeforeValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr
 from pydantic_core import PydanticCustomError
 
 from app.core.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, password_policy_error
+
+
+def validate_password_length(value: object) -> object:
+    if isinstance(value, str) and not MIN_PASSWORD_LENGTH <= len(value) <= MAX_PASSWORD_LENGTH:
+        message = f"密码须为 {MIN_PASSWORD_LENGTH}–{MAX_PASSWORD_LENGTH} 个字符"
+        raise PydanticCustomError("new_password_policy", message)
+    return value
 
 
 def validate_new_password(value: SecretStr) -> SecretStr:
@@ -15,10 +22,11 @@ def validate_new_password(value: SecretStr) -> SecretStr:
 
 
 Password = Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH),
-                     AfterValidator(validate_new_password)]
+                     BeforeValidator(validate_password_length), AfterValidator(validate_new_password)]
 # Keep legacy passwords usable for re-authentication and password replacement.
 CurrentPassword = Annotated[SecretStr, Field(min_length=1, max_length=128)]
-LoginPassword = Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)]
+LoginPassword = Annotated[SecretStr, Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH),
+                          BeforeValidator(validate_password_length)]
 Metric = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3)]
 
 
