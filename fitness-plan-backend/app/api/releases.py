@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+import struct
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -128,13 +129,73 @@ def publish(body: Publish, admin: Admin):
     return {"data": row}
 
 
+def apk_version(path: Path):
+    """Read the literal versionName from Android's binary XML, without executing the archive."""
+    try:
+        with zipfile.ZipFile(path) as apk:
+            if apk.getinfo("AndroidManifest.xml").file_size > 2_000_000:
+                return None
+            xml = apk.read("AndroidManifest.xml")
+        def uint(offset):
+            return struct.unpack_from("<I", xml, offset)[0]
+
+        pos = 8
+        while pos + 8 <= len(xml):
+            kind, header, length = struct.unpack_from("<HHI", xml, pos)
+            if length < 8 or pos + length > len(xml):
+                return None
+            if kind == 1:
+                pool = pos + header
+                count = uint(pos + 8)
+                utf8 = uint(pos + 16) & 256
+                start = pos + uint(pos + 20)
+            elif kind == 0x102:
+                def string(index):
+                    if index >= count:
+                        return ""
+                    off = start + uint(pool + 4 * index)
+                    if utf8:
+                        off += 2 if xml[off] & 128 else 1
+                        off += 2 if xml[off] & 128 else 1
+                        return xml[off:off+80].split(b"\0")[0].decode()
+                    off += 4 if xml[off+1] & 128 else 2
+                    return xml[off:off+160].decode("utf-16-le", errors="replace").split("\0")[0]
+
+                ext = pos + header
+                first, size, n = struct.unpack_from("<HHH", xml, ext+8)
+                if string(uint(ext+4)) != "manifest" or size < 20 or n > 256:
+                    return None
+                for i in range(n):
+                    attr = ext + first + size*i
+                    if string(uint(attr+4)) == "versionName" and xml[attr+15] == 3:
+                        value = string(uint(attr+16))
+                        return value if re.fullmatch(VERSION, value) else None
+                return None
+            pos += length
+    except (OSError, KeyError, IndexError, ValueError, struct.error, zipfile.BadZipFile, UnboundLocalError):
+        return None
+
+
+def admin_listing():
+    rows = listing()
+    if rows and not rows[0].get("reuse"):
+        top = rows[0]
+        original = apk_version(ROOT / (top["sha256"] + ".apk"))
+        if original and key(original) < key(top["version"]):
+            top["reuse"] = original
+        elif not original:
+            top["reuse"] = next((row["version"] for row in reversed(rows[1:])
+                                 if row["sha256"] == top["sha256"]), None)
+    return rows
+
+
 class Withdrawal(BaseModel):
     version: str = Field(pattern=VERSION)
 
 
 @router.post("/admin/releases/withdraw")
 def withdraw(body: Withdrawal, admin: Admin):
-    rows = listing()
+    rows = admin_listing()
     if not rows or rows[0]["version"] != body.version or not rows[0].get("reuse"):
         raise HTTPException(409, "只能撤回最新的复用版本")
     (ROOT / (body.version + ".json")).unlink(missing_ok=True)
@@ -143,7 +204,7 @@ def withdraw(body: Withdrawal, admin: Admin):
 
 @router.get("/admin/releases")
 def history(admin: Admin):
-    return {"data": {"items": listing()}}
+    return {"data": {"items": admin_listing()}}
 
 
 @router.get("/app/releases/latest")
