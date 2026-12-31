@@ -84,6 +84,8 @@ def operations(
                                .where(event.created_at >= first, event.created_at < until,
                                       event.app_version.is_not(None)).order_by(event.app_version)))
     response.headers["Cache-Control"] = "no-store"
+    from app.api.releases import published_versions
+    versions = list(dict.fromkeys([*published_versions(), *versions]))
     return SuccessResponse(data={"items": items, "total": total, "page": page, "versions": versions,
                                  "summary": totals, "challenge_people": challenge_people,
                                  "daily": [{"date": day, "counts": counts} for day, counts in by_day.items()]})

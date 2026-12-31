@@ -37,6 +37,9 @@ function canonical(value: unknown): string {
 type Credentials = { base: string; account: Account; tokens: Tokens };
 type View = {
   loaded: boolean;
+  saved?: Account[];
+  adding?: boolean;
+  suggestedEmail?: string;
   readonly base: string;
   account?: Account;
   guest?: boolean;
@@ -102,16 +105,63 @@ export class CloudController {
     await save;
   }
 
+  private switching = false;
+  private async saveList(list: Account[]) {
+    const keep = list.slice(0, 4);
+    await SecureStore.setItemAsync('fitplan.saved', JSON.stringify(keep));
+    this.render({ saved: keep });
+    for (const item of list.slice(4)) await SecureStore.deleteItemAsync('fitplan.saved.' + item.id);
+  }
+
+  async forget(item: Account) {
+    await SecureStore.deleteItemAsync('fitplan.saved.' + item.id);
+    await this.saveList((this.view.saved ?? []).filter(a => a.id !== item.id));
+  }
+
+  addAccount = (suggestedEmail = '') => this.render({ adding: true, suggestedEmail });
+  cancelAdd = () => this.render({ adding: false, suggestedEmail: undefined });
+
+  async switchTo(item: Account) {
+    if (this.switching || this.view.syncing || this.view.account?.id === item.id) return;
+    this.switching = true;
+    try {
+      const token = await SecureStore.getItemAsync('fitplan.saved.' + item.id);
+      if (!token) throw new ApiError(401, '请重新登录');
+      const tokens = await request<Tokens>(cloudBase, '/auth/refresh', { body: { refresh_token: token } });
+      await SecureStore.setItemAsync('fitplan.saved.' + item.id, tokens.refresh_token);
+      const account = await request<Account>(cloudBase, '/users/me', { token: tokens.access_token });
+      if (account.id !== item.id) throw new ApiError(401, '请重新登录');
+      await this.activate({ base: cloudBase, tokens, account }, true);
+    } catch (error) {
+      if (!(error instanceof ApiError && [401,403].includes(error.status))) throw error;
+      await this.forget(item);
+      this.addAccount(item.email);
+    } finally { this.switching = false; }
+  }
+
   private async activate(creds: Credentials, goToToday = false) {
+    if (goToToday && Platform.OS !== 'web') {
+      await this.refresh?.catch(() => {});
+      const old = this.credentials;
+      const list = (this.view.saved ?? []).filter(a => a.id !== creds.account.id && a.id !== old?.account.id);
+      if (old && old.account.id !== creds.account.id && !this.view.needsLogin) {
+        await SecureStore.setItemAsync('fitplan.saved.' + old.account.id, old.tokens.refresh_token);
+        list.unshift(old.account);
+      }
+      await this.saveList(list);
+      await SecureStore.deleteItemAsync('fitplan.saved.' + creds.account.id);
+      await AsyncStorage.setItem(guestKey, '0');
+    }
+    clearTimeout(this.timer);
+    this.task?.abort();
     await this.writes;
     const stored = await AsyncStorage.getItem(keyFor(creds));
     const workspace = stored ? { ...emptyWorkspace(), ...JSON.parse(stored) as Workspace } : emptyWorkspace();
-    this.task?.abort();
     await this.vault(creds);
     this.credentials = creds;
     this.refresh = undefined;
     this.render({ loaded: true, account: creds.account, workspace,
-      guest: false, goToToday, needsLogin: false, sessionReplaced: false, syncing: false, message: undefined });
+      guest: false, adding: false, suggestedEmail: undefined, goToToday, needsLogin: false, sessionReplaced: false, syncing: false, message: undefined });
     this.track('app_open');
     this.schedule();
   }
@@ -119,6 +169,8 @@ export class CloudController {
   async restore() {
     try {
       if (Platform.OS !== 'web') {
+        const list = await SecureStore.getItemAsync('fitplan.saved');
+        if (list) this.render({ saved: JSON.parse(list) });
         const stored = await SecureStore.getItemAsync(credentialKey);
         if (stored) {
           const creds = JSON.parse(stored) as Credentials;
@@ -167,7 +219,6 @@ export class CloudController {
       ? await request<Tokens>(base, '/auth/login', { body: { email: address, password: credentials.password } })
       : await request<Tokens>(base, '/auth/login/verify', { body: { email: address, code: credentials.code } });
     const account = await request<Account>(base, '/users/me', { token: tokens.access_token });
-    await AsyncStorage.setItem(guestKey, '0');
     await this.activate({ base, tokens, account }, true);
   }
 
@@ -176,10 +227,11 @@ export class CloudController {
     this.task?.abort();
     clearTimeout(this.timer);
     await this.writes;
+    if (creds && Platform.OS !== 'web') await this.forget(creds.account);
     await this.vault();
     this.credentials = undefined;
     this.refresh = undefined;
-    this.render({ account: undefined, workspace: undefined, needsLogin: false, syncing: false, message: undefined });
+    this.render({ adding: false, suggestedEmail: undefined, account: undefined, workspace: undefined, needsLogin: false, syncing: false, message: undefined });
     if (creds) {
       try {
         await request(creds.base, '/auth/logout', { body: { refresh_token: creds.tokens.refresh_token } });

@@ -1,3 +1,4 @@
+import { checkUpdate } from '@/components/UpdatePrompt';
 import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { GlassHighlight } from '@/components/GlassDecor';
 import { errorMessage } from '@/lib/errors';
@@ -187,7 +188,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const app = useApp();
   const cloud = useCloud();
-  const syncRouter = useRouter();
+
   const { data, setSettings, applyFitplanText, exportBackup, importBackup, clearAll, deleteTemplate } = app;
   const settings = data.settings;
   const ai = settings.ai;
@@ -382,12 +383,8 @@ ${template}`;
         </T>
       </View>
 
-      <SettingsSection icon="person-circle-outline" title="账号" subtitle="头像、昵称与身体数据">
-        <Button title="个人资料" onPress={() => router.push('/account')} variant="secondary" />
-      </SettingsSection>
-
-      <SettingsSection icon="cloud-outline" title="云同步" subtitle={cloud.account?.email ?? '当前为游客模式，数据保存在本机'}>
-        <Button title={cloud.account ? '管理云同步' : '打开登录'} onPress={() => syncRouter.push('/cloud')} variant="secondary" />
+      <SettingsSection icon="person-circle-outline" title="账号" subtitle={cloud.account?.email ?? '游客 · 个人资料与云同步'}>
+        <Button title="账号管理" onPress={() => router.push('/account')} variant="secondary" />
       </SettingsSection>
 
       <SettingsSection icon="color-palette-outline" title="个性化" subtitle="主题与背景图片">
@@ -666,6 +663,8 @@ ${template}`;
         icon="information-circle-outline"
         title="关于"
         subtitle={appVersion ? `铸己 · 版本 ${appVersion}` : '铸己'}>
+        <SettingRow
+          icon="cloud-download-outline" title="检查更新" description="查看最新版本和更新内容" onPress={() => checkUpdate()} />
         {process.env.EXPO_PUBLIC_ICP_FILING ? <SettingRow
           icon="document-text-outline"
           title={process.env.EXPO_PUBLIC_ICP_FILING}

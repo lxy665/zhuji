@@ -1,3 +1,4 @@
+import { Releases } from './Releases';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { AdminSession, ApiError, errorText, request } from './api';
@@ -104,6 +105,7 @@ const navigation = [
   { path: '/ai', label: 'AI 效果', lines: 'M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z M19 2v4 M17 4h4' },
   { path: '/challenges', label: '训练挑战', lines: 'M8 4h8v6a4 4 0 0 1-8 0z M8 6H4v2a4 4 0 0 0 4 4 M16 6h4v2a4 4 0 0 1-4 4 M12 14v5 M8 20h8' },
   { path: '/operations', label: '系统运维', lines: 'M4 5h16v11H4z M8 20h8 M12 16v4 M7 11h3l2-3 2 5 2-2h1' },
+  { path: '/releases', label: '版本发布', lines: 'M12 16V3 M6 9l6-6 6 6 M4 14v6h16v-6' },
   { path: '/settings', label: '设置', lines: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6' },
 ];
 
@@ -117,6 +119,9 @@ function SettingsEntry(props: Parameters<typeof Settings>[0]) {
 }
 
 export function App() {
+  const [publishing,setPublishing] = useState('');
+  const { pathname } = useLocation();
+  const releasesOpen = pathname.replace(/\/$/, '') === '/releases';
   const [session, setSession] = useState<AdminSession>();
   const [notice, setNotice] = useState('');
   const [restoring, setRestoring] = useState(true);
@@ -162,7 +167,8 @@ export function App() {
     </LiquidGlass>
     <div className="main-shell">
       <LiquidGlass as="header" ref={toolbar} className="account-bar" radius={18} opacity={.44} edgeWidth={22} strength={1.30}>
-        <div className="page-tools"><CommandPalette entries={navigation} /><RefreshButton /></div>
+        <div className="page-tools"><CommandPalette entries={navigation} /><RefreshButton />{publishing && !releasesOpen &&
+          <NavLink className="release-indicator" to="/releases">{publishing}</NavLink>}</div>
         <div className="account-tools">
           <NavLink className="account-link" to="/settings" title={session.identity.email}>
             <LiquidGlass as="span" shape="circle" className="account-avatar" aria-hidden="true" tint="#A6C8F0" opacity={.68} edgeWidth={7}>{session.identity.email.slice(0,1).toUpperCase()}</LiquidGlass>
@@ -172,7 +178,9 @@ export function App() {
         </div>
         {notice ? <span className="account-notice" role="status">{notice}</span> : null}
       </LiquidGlass>
-      <main className="content"><SearchJump /><CardWheelRouting /><Routes>
+      <main className="content"><SearchJump /><CardWheelRouting />
+        <Releases key={session.identity.id} session={session} open={releasesOpen} report={setPublishing}/>
+        <Routes>
         <Route path="/" element={<Insights key="overview" session={session} mode="overview"/>}/>
         <Route path="/users" element={<Directory session={session}/>}/>
         <Route path="/users/blocked" element={<BlockedEmails session={session}/>}/>
@@ -181,6 +189,7 @@ export function App() {
         <Route path="/ai" element={<Insights key="ai" session={session} mode="ai"/>}/>
         <Route path="/challenges" element={<Challenges session={session}/>}/>
         <Route path="/operations" element={<OperationsPage session={session} />}/>
+        <Route path="/releases" element={null}/>
         <Route path="/settings" element={<SettingsEntry session={session} onLogout={logout} loggingOut={loggingOut}/>}/>
         <Route path="*" element={<Navigate to="/" replace/>}/>
       </Routes></main>

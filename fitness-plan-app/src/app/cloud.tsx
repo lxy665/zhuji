@@ -32,9 +32,13 @@ function trainingSummary(event: EventPayload | null | undefined) {
 
 export default function CloudScreen({ requireEntry = false }: { requireEntry?: boolean }) {
   const cloud = useCloud();
+  useEffect(() => () => cloud.controller.cancelAdd(), [cloud.controller]);
   const { data, guestData, guestHasData } = useApp();
   const c = useColors();
-  const [email, setEmail] = useState(cloud.account?.email ?? '');
+  const [email, setEmail] = useState(cloud.adding ? cloud.suggestedEmail ?? '' : cloud.account?.email ?? '');
+  useEffect(() => {
+    if (cloud.adding && cloud.suggestedEmail) setEmail(cloud.suggestedEmail);
+  }, [cloud.adding, cloud.suggestedEmail]);
   const [password, setPassword] = useState('');
   const [page, setPage] = useState<'login' | 'register' | 'password-reset'>('login');
   const registering = page === 'register';
@@ -163,13 +167,13 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
   });
 
   useEffect(() => {
-    if (page === 'login' || (cloud.account && !cloud.needsLogin)) return;
+    if (page === 'login' || (cloud.account && !cloud.needsLogin && !cloud.adding)) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!busy) openPage('login');
       return true;
     });
     return () => subscription.remove();
-  }, [page, busy, cloud.account, cloud.needsLogin]);
+  }, [page, busy, cloud.account, cloud.needsLogin, cloud.adding]);
 
   const entries = Object.entries(cloud.workspace?.entries ?? {});
   const pending = entries.filter(([, item]) => item.pending).length;
@@ -180,7 +184,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
     if (ok) cloud.controller.resolve(key, local);
   })();
 
-  if (!cloud.account || cloud.needsLogin) {
+  if (!cloud.account || cloud.needsLogin || cloud.adding) {
     const sendDisabled = busy || secondsLeft > 0;
     const passwordToggleLabel = showPassword ? '隐藏密码' : '显示密码';
     const passwordField = (
@@ -202,6 +206,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
       <Screen edges={requireEntry ? ['top', 'bottom'] : ['bottom']} bottomPadding={space.lg} contentStyle={styles.authScreen}>
         <View style={styles.authHeader}>
           <Image source={require('../../assets/images/icon.png')} style={styles.brandMark} />
+          {cloud.adding && !!cloud.suggestedEmail && <T color={c.textSecondary}>快捷登录已失效，请重新验证。</T>}
           <T size={32} weight="700">{resetting ? '找回密码' : registering ? '创建账号' : '登录铸己'}</T>
           <T color={c.textSecondary} style={styles.centerText}>
             {resetting ? '使用注册邮箱设置新密码' : cloud.sessionReplaced ? '此账号已在另一台设备登录，请重新登录' : cloud.needsLogin ? '请重新登录以继续同步' : registering ? '验证邮箱，开启你的训练记录' : '随时查看训练计划和进度'}
@@ -258,6 +263,9 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
           ) : null}
         </Card>
 
+        {page === 'login' && !cloud.adding && cloud.saved?.map(item =>
+          <Button key={item.id} disabled={busy} variant="secondary" title={'切换到 ' + item.email}
+            onPress={() => void run(() => cloud.controller.switchTo(item))} />)}
         <View style={styles.authFooter}>
           {requireEntry && !cloud.account && !resetting ? (
             <Button title="以游客身份使用" variant="ghost" compact disabled={busy}
@@ -265,7 +273,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
           ) : null}
           {resetting ? (
             <Button title="返回登录" variant="ghost" compact disabled={busy} onPress={() => openPage('login')} />
-          ) : cloud.account ? (
+          ) : cloud.account && !cloud.adding ? (
             <Button title="退出当前账号" variant="ghost" compact disabled={busy} onPress={logout} />
           ) : (
             <Pressable accessibilityRole="button" disabled={busy} onPress={() => openPage(registering ? 'login' : 'register')} style={styles.switchPage}>
@@ -289,8 +297,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
             onPress={() => void cloud.controller.synchronize()} />
           <Button title="用本机游客数据覆盖此账号" variant="secondary" disabled={!guestHasData || busy || cloud.syncing}
             onPress={replaceFromGuest} />
-          <Button title="退出账号" variant="secondary" disabled={busy}
-            onPress={logout} />
+
         </Card>
       ) : null}
       {message ? <T color={c.danger}>{message}</T> : null}

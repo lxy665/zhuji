@@ -114,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(title="铸己后端", version=settings.app_version, lifespan=lifespan)
     application.state.settings = settings
+    from app.api.releases import router as release_router
+    application.include_router(release_router)
     application.include_router(router)
     application.include_router(accounts_router)
     application.include_router(browser_router)

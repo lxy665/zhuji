@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 
 class LiquidGlassPackage : ReactPackage {
     @Suppress("OVERRIDE_DEPRECATION")
-    override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> = listOf(ReminderSettingsModule(reactContext))
+    override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> = listOf(ReminderSettingsModule(reactContext), AppUpdateModule(reactContext))
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
         listOf(LiquidLensManager())

@@ -1,4 +1,5 @@
 import '@/lib/calendarLocale';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import {
@@ -121,7 +122,7 @@ function AccountLayout() {
   if (!cloud.loaded) return null;
   return (
     <AppProvider>
-      <TrainingAppearance><DialogHost>
+      <TrainingAppearance><DialogHost><UpdatePrompt />
         {signedIn ? <RootNavigator key={cloud.controller.getScope() || 'local'} />
           : incoming && !signIn ? <ShareInbox incoming={incoming} onExit={() => setSignIn(true)} onLogin={token => {
             rememberShareForSignIn(token);
