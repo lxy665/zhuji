@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="铸己是一个 Android 训练计划与记录 App。设定目标、预览训练排程、记录每组表现，再根据反馈调整计划。">
+  <meta name="theme-color" content="#edf3fa">
+  <title>铸己健身 App 官网｜AI 训练计划、健身记录与训练日历</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+  <script src="./android-release.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="shell nav">
+      <a class="brand" href="#top"><img src="./icon.png" alt="" width="36" height="36">铸己</a>
+      <nav aria-label="产品导航"><a href="#features">App 功能</a><a href="#guide">使用教程</a><a href="/">管理后台 <span aria-hidden="true">↗</span></a></nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow">铸己训练计划 · ANDROID</p>
+        <h1>把训练目标<br>排进你的日历。</h1>
+        <p class="lead">告诉铸己你想练什么、什么时候有空。预览训练安排，记录每一组，再根据实际训练调整下一步。</p>
+        <div class="actions"><a class="button primary" data-android="download" href="https://github.com/lxy665/zhuji/releases/latest">下载 Android 版 <span aria-hidden="true">↓</span></a><a class="button secondary" href="#guide">查看使用教程</a><a class="button secondary" href="https://github.com/lxy665/zhuji?tab=readme-ov-file" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 <span aria-hidden="true">↗</span></a></div>
+        <p class="meta" data-release-info>Android 正式版</p>
+      </div>
+      <figure class="hero-visual">
+        <div class="track"></div>
+        <div class="callout callout-top"><span class="dot"></span>每周 3 练</div>
+        <div class="phone">
+          <div class="phone-top"><span>09:41</span><span>铸己</span></div>
+          <h2>训练日历</h2>
+          <p class="phone-sub">本周安排 · 力量基础</p>
+          <div class="days"><span>一</span><span>二</span><span class="selected">三</span><span>四</span><span class="marked">五</span><span>六</span><span>日</span></div>
+          <div class="workout"><span class="tag">今日训练</span><strong>全身力量训练</strong><span>4 个动作 · 约 45 分钟</span><div class="progress"><i></i></div><small>2 / 4 个动作已完成</small></div>
+          <div class="phone-bottom"><span>今日</span><b>日历</b><span>AI</span><span>统计</span></div>
+        </div>
+        <div class="callout callout-bottom"><strong>计划跟得上生活</strong><span>按实际训练调整后续安排</span></div>
+        <figcaption>产品界面示意 · 示例训练数据</figcaption>
+      </figure>
+    </section>
+
+    <section class="shell section flow" id="guide">
+      <div class="section-heading"><p class="eyebrow">使用教程</p><h2>跟着一周计划走一遍</h2><p>假设你想每周练三次，每次约 45 分钟。四步就能把目标变成可执行的训练。</p><a class="detail-link" href="./details.html#tutorial">查看详细使用教程 <span aria-hidden="true">→</span></a></div>
+      <div class="steps" aria-label="教程步骤">
+        <button type="button" aria-pressed="true" data-step="0"><small>01</small> 创建目标</button>
+        <button type="button" aria-pressed="false" data-step="1"><small>02</small> 预览排程</button>
+        <button type="button" aria-pressed="false" data-step="2"><small>03</small> 记录训练</button>
+        <button type="button" aria-pressed="false" data-step="3"><small>04</small> 调整安排</button>
+      </div>
+      <article class="demo" aria-live="polite">
+        <div><h3 id="step-title">说清楚想练什么</h3><p id="step-description">在 App 的「今日」点「帮我安排训练」，也可以手动创建目标。填写目标、可训练日、单次时长和器材。示例选择周一、周三、周五，每次 45 分钟。</p></div>
+        <div class="demo-window"><div class="demo-caption"><span class="dot"></span><span id="step-label">目标示例</span></div><ul id="step-items"><li><span>目标</span><strong>建立全身力量基础</strong></li><li><span>训练日期</span><strong>周一 / 周三 / 周五</strong></li><li><span>时长与器材</span><strong>45 分钟 · 哑铃</strong></li></ul></div>
+      </article>
+    </section>
+
+    <section id="features" class="shell section">
+      <div class="section-heading"><p class="eyebrow">APP 功能</p><h2>从第一组到下一周</h2><p>把计划、训练和复盘放在一起，每次打开都知道接下来该做什么。</p><a class="detail-link" href="./details.html#functions">查看完整功能图解 <span aria-hidden="true">→</span></a></div>
+      <div class="features">
+        <article class="feature feature-wide"><span class="glyph" aria-hidden="true">✦</span><h3>AI 助教与训练排程</h3><p>用对话拆解目标，根据可用日期、器材和恢复间隔生成安排。先预览和比较，再确认写入日历。</p><div class="mini-plan"><span>周一 · 全身力量</span><span>周三 · 上肢力量</span><span>周五 · 下肢力量</span></div></article>
+        <article class="feature"><span class="glyph" aria-hidden="true">◷</span><h3>今天练什么，打开就知道</h3><p>在「今日」或「日历」打开训练，记录组数、次数和重量。设置训练提醒，训练时使用动作与休息计时。</p></article>
+        <article class="feature"><span class="glyph" aria-hidden="true">↗</span><h3>看见自己的训练进度</h3><p>看训练完成率、热量消耗估算和周报。计划中途有变化时，可以在确认前查看调整结果。</p></article>
+        <article class="feature"><span class="glyph" aria-hidden="true">↔</span><h3>分享计划，一起挑战</h3><p>从日历导出计划文件，或用邮箱账号分享确认后的目标、加入周期挑战并查看进度榜。</p></article>
+        <article class="feature"><span class="glyph" aria-hidden="true">☁</span><h3>本机记录与账号同步</h3><p>游客可在本机使用基础功能，邮箱账号支持云同步。还可导入计划、备份数据和自定义主题。</p></article>
+      </div>
+    </section>
+
+    <section class="shell section admin">
+      <div><p class="eyebrow">WEB 管理后台</p><h2>在网页端查看运营情况</h2><p>管理员可查看用户、训练分析、AI 效果和挑战，并管理管理员账号、查看运维明细。</p><a class="button secondary" href="/">进入管理后台 <span aria-hidden="true">↗</span></a></div>
+      <div class="admin-visual" aria-hidden="true"><div class="demo-caption"><span class="dot"></span>训练分析 · 界面示意</div><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bar-labels"><span>周一</span><span>周六</span></div></div>
+    </section>
+
+    <section id="download" class="shell section end">
+      <div class="download"><div><p class="eyebrow">ANDROID 安装包</p><h2>开始安排你的下一次训练</h2><p>下载 APK 后，在 Android 手机打开安装文件。若手机提示授权，请按系统提示允许当前来源安装。</p><p data-release-notes style="white-space:pre-line;overflow-wrap:anywhere" hidden></p><a class="button primary" data-android="version" href="https://github.com/lxy665/zhuji/releases/latest">下载铸己 <span aria-hidden="true">↓</span></a></div></div>
+      <div class="faq"><h2>常见问题</h2>
+        <details><summary>可以先用游客模式吗？</summary><p>可以。游客可在本机安排和记录训练。需要云同步或参加账号挑战时，使用邮箱账号登录。</p></details>
+        <details><summary>AI 建议会直接修改我的训练计划吗？</summary><p>可修改日程的建议会先展示内容。确认后才应用到训练计划。</p></details>
+        <details><summary>已有铸己时怎么升级？</summary><p>直接打开下载好的 APK，按系统提示覆盖安装。</p></details>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell footer-content"><span>铸己 · 训练计划与记录</span><!-- 在此填写本站的备案信息 --><a href="/">管理后台</a></div></footer>
+</body>
+</html>

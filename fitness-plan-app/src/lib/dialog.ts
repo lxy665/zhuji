@@ -10,6 +10,7 @@ export type DialogRequest =
   | {
       id: number;
       kind: 'alert';
+      success?: boolean;
       title: string;
       message?: string;
       confirmText: string;
@@ -53,8 +54,8 @@ function show(req: DialogRequest): boolean {
   return false;
 }
 
-export function notify(title: string, message?: string): void {
-  const shown = show({ id: 0, kind: 'alert', title, message, confirmText: '知道了', resolve: () => {} });
+export function notify(title: string, message?: string, success = false): void {
+  const shown = show({ id: 0, kind: 'alert', title, message, success, confirmText: '知道了', resolve: () => {} });
   if (shown) return;
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(message ? `${title}\n\n${message}` : title);

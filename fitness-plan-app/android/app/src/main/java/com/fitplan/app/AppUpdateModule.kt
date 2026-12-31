@@ -19,7 +19,16 @@ class AppUpdateModule(private val app: ReactApplicationContext) : ReactContextBa
     override fun getName() = "FitplanUpdate"
     private val worker = Executors.newSingleThreadExecutor()
 
+    private fun progress(stage: String, done: Long = 0L, total: Long = 0L) {
+        app.emitDeviceEvent("FitplanUpdateProgress", Arguments.createMap().apply {
+            putString("stage", stage)
+            putDouble("done", done.toDouble())
+            putDouble("total", total.toDouble())
+        })
+    }
+
     private fun digest(file: File): String {
+        progress("verify")
         val md = MessageDigest.getInstance("SHA-256")
         file.inputStream().buffered().use { input ->
             val buf = ByteArray(65536)
@@ -42,6 +51,7 @@ class AppUpdateModule(private val app: ReactApplicationContext) : ReactContextBa
                 val file = File(dir, hash + ".apk")
                 dir.listFiles()?.filter { it != file }?.forEach { it.delete() }
                 if (!file.exists() || digest(file) != hash) {
+                    progress("connect")
                     require(base.startsWith("https://"))
                     val url = URL(base + "/app/releases/" + hash + ".apk")
                     val conn = url.openConnection() as HttpsURLConnection
@@ -49,9 +59,27 @@ class AppUpdateModule(private val app: ReactApplicationContext) : ReactContextBa
                         conn.connectTimeout = 15000
                         conn.readTimeout = 45000
                         conn.instanceFollowRedirects = false
-                        require(conn.responseCode == 200 && conn.contentLengthLong in 1L..268435456L)
+                        require(conn.responseCode == 200)
+                        val total = conn.contentLengthLong
+                        require(total in 1L..268435456L)
+                        progress("download", 0, total)
                         conn.inputStream.use { input -> file.outputStream().use { out ->
-                            require(input.copyTo(out, 65536) == conn.contentLengthLong)
+                            val buf = ByteArray(65536)
+                            var done = 0L
+                            var last = 0L
+                            while (true) {
+                                val count = input.read(buf)
+                                if (count < 0) break
+                                done += count
+                                require(done <= total)
+                                out.write(buf, 0, count)
+                                val now = android.os.SystemClock.elapsedRealtime()
+                                if (now - last >= 120 || done == total) {
+                                    progress("download", done, total)
+                                    last = now
+                                }
+                            }
+                            require(done == total)
                         } }
                         require(digest(file) == hash)
                     } finally { conn.disconnect() }
@@ -62,6 +90,7 @@ class AppUpdateModule(private val app: ReactApplicationContext) : ReactContextBa
                 require(apk.packageName == app.packageName && apk.versionCode >= own.versionCode)
                 require(!apk.signatures.isNullOrEmpty() && apk.signatures.contentEquals(own.signatures))
                 val permission = Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()
+                progress(if (permission) "permission" else "install")
                 val intent = if (permission) Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.packageName))
                 else Intent(Intent.ACTION_VIEW).setDataAndType(
                     FileProvider.getUriForFile(app, app.packageName + ".updates", file),

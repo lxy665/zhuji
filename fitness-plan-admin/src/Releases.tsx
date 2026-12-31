@@ -22,6 +22,17 @@ type Decision = { version:string; withdraw?:boolean; notes?:string; confirm:()=>
 
 export function Releases({session,open,report}:{session:AdminSession;open:boolean;report:(label:string)=>void}) {
   const [decision, ask] = useState<Decision>();
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const layout = grid.current;
+    const editor = layout?.querySelector<HTMLElement>('.release-panel');
+    if (!open || !layout || !editor) return;
+    const measure = () => layout.style.setProperty('--editor-height', editor.getBoundingClientRect().height + 'px');
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(editor, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, [open]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState('');
   useEffect(() => {
@@ -104,7 +115,7 @@ export function Releases({session,open,report}:{session:AdminSession;open:boolea
       </section>}
     </dialog>
     <h1>版本发布</h1>
-    <div className="release-grid">
+    <div className="release-grid" ref={grid}>
       <LiquidGlass as="section" {...cardMaterial} className="product-card release-panel">
         <h2>发布 Android 更新</h2>
         <form onSubmit={submit}>
@@ -123,8 +134,9 @@ export function Releases({session,open,report}:{session:AdminSession;open:boolea
           {(failure||error) && <p role="alert" className="error">{failure||error}</p>}
         </form>
       </LiquidGlass>
-      <LiquidGlass as="section" {...cardMaterial} className="product-card release-panel">
-        <h2>发布历史</h2>
+      <LiquidGlass as="section" {...cardMaterial} className="product-card release-panel release-history">
+        <h2 id="release-history-heading">发布历史</h2>
+        <div className="product-card__body release-history-list" role="region" aria-labelledby="release-history-heading" tabIndex={0}>
         {data && !rows.length && <p>暂无发布记录。首次发布后，版本号会出现在统计筛选中。</p>}
         {rows.map((r,i)=><article key={r.version}>
           <h3>v{r.version} {!i && <small>当前推送</small>}</h3>
@@ -133,6 +145,7 @@ export function Releases({session,open,report}:{session:AdminSession;open:boolea
           <a href={'/api/app/releases/'+r.sha256+'.apk'}>下载 APK ↓</a>
           {!i && r.reuse && <GlassButton disabled={busy} type="button" onClick={()=>ask({version:r.version,withdraw:true,confirm:()=>withdraw(r.version)})}>撤回复用版本</GlassButton>}
         </article>)}
+        </div>
       </LiquidGlass>
     </div>
   </div>;

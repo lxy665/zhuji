@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="铸己 App 完整功能图解与 Android 上手教程，包含训练计划、记录、统计、调整、分享与同步。">
+  <title>铸己健身 App 功能图解与使用教程｜训练计划、记录和调整</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+  <script src="./android-release.js" defer></script>
+</head>
+<body>
+  <header class="header"><div class="shell nav">
+    <a class="brand" href="./"><img src="./icon.png" alt="" width="36" height="36">铸己</a>
+    <nav aria-label="产品导航"><a href="./">产品首页</a><a href="#tutorial">使用教程</a><a href="/">管理后台 ↗</a></nav>
+  </div></header>
+  <main class="shell detail-page">
+    <header class="detail-hero">
+      <p class="eyebrow">铸己训练计划</p>
+      <h1>从安排一周，到完成每一组</h1>
+      <p class="lead">看看铸己如何安排训练、记录实际表现，以及怎样在计划变化时保留你的节奏。</p>
+      <div class="actions"><a class="button primary" href="#tutorial">跟做一周训练</a><a class="button secondary" data-android="download" href="https://github.com/lxy665/zhuji/releases/latest">下载 Android 版 ↓</a></div>
+      <p class="meta" data-release-info>Android 正式版</p>
+    </header>
+    <nav class="detail-nav" aria-label="详情目录">
+      <a href="#functions">功能图解</a><a href="#tutorial">完整教程</a><a href="#help">常见问题</a>
+    </nav>
+    <section class="section" id="functions">
+      <div class="section-heading"><p class="eyebrow">APP 功能</p><h2>每个功能解决什么问题</h2><p>下方界面为操作示意，使用的是演示训练数据。</p></div>
+      <div class="detail-list">
+        <article class="detail-card" id="planning">
+          <div><h3>有目标，就能开始排计划</h3><p>从「今日」点「帮我安排训练」，可以和 AI 助教梳理想练什么、每周哪几天有空、每次能练多久，以及可用器材和动作限制。也可以手动创建目标。</p><p>生成后先查看训练日期、动作、任务安排和可能的时间冲突。需要时比较候选方案，挑选更符合日期偏好或更均衡的安排，再确认加入日历。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>计划条件 · 示例</div><dl><div><dt>目标</dt><dd>建立全身力量基础</dd></div><div><dt>可练时间</dt><dd>周一、周三、周五</dd></div><div><dt>时长与器材</dt><dd>45 分钟 · 哑铃</dd></div></dl><span class="mock-action">查看排程预览</span></figure>
+        </article>
+        <article class="detail-card" id="logging">
+          <div><h3>训练和记录同时进行</h3><p>从「今日」或「日历」点开一场训练，按动作记录实际组数、次数、重量或计时时长。实际完成量和原计划可以不同，记录下真实表现即可。</p><p>动作库和手动训练计划适合复用你已有的动作组合。训练计时与休息计时可以在训练中使用。需要提前提醒时，在「设置 → 训练提醒」设置提前分钟数，并按手机提示开启通知权限。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>今日 · 全身力量</div><dl><div><dt>哑铃深蹲</dt><dd>3 组 × 10 次</dd></div><div><dt>哑铃卧推</dt><dd>2 组 × 8 次</dd></div><div><dt>平板支撑</dt><dd>待记录</dd></div></dl><div class="progress"><i></i></div><small>已完成 2 / 3 个动作</small></figure>
+        </article>
+        <article class="detail-card" id="tracking">
+          <div><h3>从记录里看趋势</h3><p>「统计」可以查看本周训练、完成情况、热量消耗估算和周报。用最近几次的实际组数、次数和训练状态一起判断进度。</p><p>热量是根据训练记录估算的数值。可在统计页使用「校准」更新需要计算的记录，周报支持生成并分享图片。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>训练周报 · 示例</div><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><dl><div><dt>本周训练</dt><dd>2 / 3 场</dd></div><div><dt>周报</dt><dd>查看与分享</dd></div></dl></figure>
+        </article>
+        <article class="detail-card" id="adjusting">
+          <div><h3>生活有变，先预览再调整</h3><p>如果本来约好的训练时间有变化，打开已确认目标的「训练安排 → 反馈与调整」。提交时间变化、漏训或疲劳等反馈，查看受影响场次的改期或训练变更。</p><p>确认后才更新日历。历史版本可查看，在满足撤销条件时可以撤销。也可暂停目标，恢复时处理顺延和同日冲突。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>反馈与调整 · 示例</div><dl><div><dt>反馈</dt><dd>周三晚上有事</dd></div><div><dt>调整前</dt><dd>周三 19:00</dd></div><div><dt>候选安排</dt><dd>周四 19:00</dd></div></dl><span class="mock-action">接受后更新日历</span></figure>
+        </article>
+        <article class="detail-card" id="sharing">
+          <div><h3>转发一份计划，或一起练一个周期</h3><p>想把一周安排发给朋友，可从训练日历选择日期范围，导出计划文件；对方从「接收计划」导入。邮箱账号还可为已确认的目标创建分享链接，并选择仅预览或允许复制。</p><p>训练挑战支持设定周期和达标目标，可以加入公开挑战或通过分享码加入，练完后回来看进度和榜单。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>两周训练挑战 · 示例</div><dl><div><dt>挑战目标</dt><dd>完成 6 场训练</dd></div><div><dt>我的进度</dt><dd>4 / 6 场</dd></div><div><dt>一起训练</dt><dd>分享码邀请朋友</dd></div></dl></figure>
+        </article>
+        <article class="detail-card" id="account">
+          <div><h3>本机体验，或登录后同步</h3><p>想先体验，可用游客模式在当前设备安排和记录训练。需要云同步或参与账号挑战时，使用邮箱登录，支持密码或邮箱验证码。</p><p>「设置」还有计划导入、文件备份与恢复、个性化主题和背景。换设备前可以先检查账号同步状态，也可以按需要保存一份本机备份。</p></div>
+          <figure class="detail-mock"><div class="demo-caption"><span class="dot"></span>设置 · 功能示意</div><dl><div><dt>账号</dt><dd>游客体验 / 邮箱登录</dd></div><div><dt>备份</dt><dd>导出或恢复本机数据</dd></div><div><dt>个性化</dt><dd>主题与背景图片</dd></div></dl></figure>
+        </article>
+      </div>
+    </section>
+    <section class="section" id="tutorial">
+      <div class="section-heading"><p class="eyebrow">使用教程</p><h2>用一份三练计划完成首次训练</h2><p>示例场景：每周可练三天，每次 45 分钟，主要用哑铃。</p></div>
+      <ol class="tutorial-list">
+        <li><h3>下载安装，选择使用方式</h3><p>点「下载 Android 版」，到手机的下载列表打开 APK。打开铸己后，可先以游客体验，或用邮箱登录。邮箱账号适合要同步训练数据的用户。</p><a data-android="download" href="https://github.com/lxy665/zhuji/releases/latest">下载正式 APK →</a></li>
+        <li><h3>在「今日」创建目标</h3><p>点「帮我安排训练」，描述你的目标与限制。可参考下面的输入，并按自己的时间修改。</p><blockquote>我想每周练三次全身力量。周一、周三、周五晚上有空，每次 45 分钟，只有哑铃。</blockquote></li>
+        <li><h3>预览排程并确认</h3><p>核对候选里的日期、动作和单次时长。如果周三已另有安排，先检查冲突，再比较候选或调整条件。选好后确认写入日历。</p><a href="#planning">查看排程界面示意 →</a></li>
+        <li><h3>训练时按实际表现填写</h3><p>从「今日」打开训练。比如原定卧推 3 组，你实际完成 2 组，就记录 2 组和每组对应的次数、重量。需要计时的动作可用计时入口。</p><a href="#logging">查看训练记录示意 →</a></li>
+        <li><h3>周末打开「统计」复盘</h3><p>检查本周安排和实际完成的场次，打开周报回顾记录。热量栏展示估算结果，可按需要点「校准」。</p><a href="#tracking">查看周报示意 →</a></li>
+        <li><h3>时间变了，用反馈更新计划</h3><p>打开目标的「训练安排 → 反馈与调整」，选择时间变化并描述新的可用时段。先看哪些训练被移动、哪些保持原样，再确认更新日历。</p><a href="#adjusting">查看调整前后示意 →</a></li>
+      </ol>
+    </section>
+    <section class="section faq" id="help">
+      <h2>常见问题</h2>
+      <details><summary>游客能不能先用，不注册？</summary><p>可以。游客可以使用本机训练计划和记录。邮箱账号适合需要云同步、目标链接复制与账号挑战的用户。</p></details>
+      <details><summary>为什么训练还没开始也会有提醒？</summary><p>训练提醒按计划开始时间提前发送。可在「设置 → 训练提醒」修改提前时间、试发提醒，或关闭提醒。</p></details>
+      <details><summary>调整计划会覆盖以前的训练记录吗？</summary><p>确认前会展示变更；重排以目标的后续安排为主。已发生的训练记录会保留，调整也会形成可查看的版本。</p></details>
+      <details><summary>Web 管理后台怎么进？</summary><p>从导航点击「管理后台」，使用管理员账号登录，查看训练分析、AI 效果、挑战和系统运维。</p></details>
+    </section>
+  </main>
+  <footer><div class="shell footer-content"><a href="./">返回铸己首页</a><!-- 在此填写本站的备案信息 --><a href="/">管理后台</a></div></footer>
+</body>
+</html>

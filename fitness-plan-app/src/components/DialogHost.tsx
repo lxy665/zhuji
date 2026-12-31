@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -18,6 +19,7 @@ export function DialogHost({ children }: PropsWithChildren) {
   useEffect(() => setDialogHandler((req) => setQueue((q) => [...q, req])), []);
 
   const current = queue[0];
+  const success = current?.kind === 'alert' && current.success;
 
   const finish = (value: string | boolean | null) => {
     if (!current) return;
@@ -72,11 +74,19 @@ export function DialogHost({ children }: PropsWithChildren) {
             <GlassHighlight corner={radius.xl} edgeOnly />
             {current ? (
               <>
-                <T size={font.h3} weight="700">
+                {success && (
+                  <View accessible={false} style={{ alignSelf: 'center', marginTop: 4, width: 60, height: 60,
+                    borderRadius: 30, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: c.glass.surface, borderColor: c.glass.edge, borderWidth: 1 }}>
+                    <GlassHighlight pill />
+                    <Ionicons name="checkmark-circle" color={c.primary} size={40} />
+                  </View>
+                )}
+                <T size={font.h3} weight="700" style={success ? { textAlign: 'center' } : undefined}>
                   {current.title}
                 </T>
                 {current.message ? (
-                  <T size={font.body} color={c.textSecondary} style={{ lineHeight: 21 }}>
+                  <T size={font.body} color={c.textSecondary} style={{ lineHeight: 21, textAlign: success ? 'center' : 'auto' }}>
                     {current.message}
                   </T>
                 ) : null}

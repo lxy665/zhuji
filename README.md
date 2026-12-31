@@ -19,7 +19,7 @@
 
 在「设置 → 账号」管理个人资料、云同步和本机快捷登录。最多保存五个账号，切换时由服务端验证会话，退出当前账号会清除对应的快捷登录。
 
-管理员可在「版本发布」上传正式签名的 APK、填写版本号与更新说明。上传时可以切换后台菜单，请保留当前标签页。App 在前台检查新版本，用户也可以在「设置 → 关于」手动检查。安装前会核对文件摘要、应用包名和签名，最后由 Android 系统确认。
+管理员可在「版本发布」上传正式签名的 APK、填写版本号与更新说明。上传时可以切换后台菜单，请保留当前标签页。下载期间可查看进度、文件大小和校验状态。App 在前台检查新版本，用户也可以在「设置 → 关于」手动检查。安装前会核对文件摘要、应用包名和签名，最后由 Android 系统确认。
 
 自行部署时，请为 API 容器配置可写的持久目录 `FITPLAN_APK_DIR`（默认 `~/.fitplan-apks`），并将其纳入备份。下载地址使用 App 配置的 HTTPS API。发布版本号应与安装包一致，复用已有文件仅适合临时验证提醒，测试后请撤回。
 
@@ -42,8 +42,9 @@
 | [fitness-plan-app](fitness-plan-app/README.md) | Android 训练 App，包含计划、日历、实际记录、统计、目标和分享 | Expo、React Native、TypeScript |
 | [fitness-plan-admin](fitness-plan-admin/README.md) | 管理后台，包含用户、训练分析、AI 效果、挑战和系统运维 | React、TypeScript、Vite |
 | [fitness-plan-backend](fitness-plan-backend/README.md) | 认证、云同步、Agent 草案、约束排程与运营统计 | FastAPI、MySQL、Alembic、OR-Tools |
+| [product](product/README.md) | 产品介绍、教程与正式版下载 | HTML、CSS、JavaScript |
 
-三个模块放在同一个仓库里，各自安装依赖和构建。App 的本地训练流程支持游客使用。邮箱登录、云同步及后台管理需要连接后端。模型调用和发信功能需要部署者配置自己的服务。
+四个模块放在同一个仓库里，各自安装依赖和构建。App 的本地训练流程支持游客使用。邮箱登录、云同步及后台管理需要连接后端。模型调用和发信功能需要部署者配置自己的服务。
 
 ## 本地启动
 
