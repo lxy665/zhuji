@@ -1,3 +1,4 @@
+import { AccountSheet, EmailLine } from '@/components/AccountSheet';
 import { ChallengeProfile } from '@/components/ChallengeProfile';
 import { DateField } from '@/components/DateTimeField';
 import { WeightField } from '@/components/WeightField';
@@ -22,6 +23,7 @@ export default function AccountScreen() {
   const cloud = useCloud();
   const { data, setSettings } = useApp();
   const router = useRouter();
+  const [switching, setSwitching] = useState(false);
   const [busy, setBusy] = useState(false);
   const run = async (job: () => Promise<void>) => {
     setBusy(true);
@@ -31,30 +33,18 @@ export default function AccountScreen() {
   };
   const body = data.settings.body;
 
-  return <Screen contentStyle={{ gap: space.md }}>
+  return <>
+  <Screen contentStyle={{ gap: space.md }}>
     <Card style={{ gap: space.sm }}>
       <T weight="700">登录与切换</T>
-      {cloud.account ? <T>{cloud.account.email}</T> :
+      {cloud.account ? <EmailLine email={cloud.account.email} /> :
         <Text style={{ color: c.textSecondary }}>当前为游客，数据仅保存在本机。使用完整功能请<Text accessibilityRole="link" style={{ color: c.primary }} onPress={() => router.push('/cloud')}>登录</Text></Text>}
-      {cloud.saved?.map(item => <Row key={item.id} gap={8}>
-        <Button style={{ flex: 1 }} title={item.email} variant="secondary" disabled={busy || cloud.syncing}
-          onPress={() => void run(async () => {
-            await cloud.controller.switchTo(item);
-            if (cloud.controller.getSnapshot().adding) router.push('/cloud');
-          })} />
-        <Button title="移除" compact variant="ghost" disabled={busy} onPress={() => void run(async () => {
-          if (await confirmDialog('移除快捷登录', '下次使用该账号需重新验证，训练记录会保留。')) await cloud.controller.forget(item);
-        })}/>
-      </Row>)}
-      {cloud.account && <>
-        <T size={font.small} color={c.textSecondary}>本机最多保留 5 个账号。点击邮箱切换，登录过期后需重新验证。</T>
-        <Row gap={8}>
-          <Button title="登录其他账号" style={{flex:1}} disabled={busy || cloud.syncing} onPress={() => {cloud.controller.addAccount();router.push('/cloud');}}/>
-          <Button title="退出登录" variant="secondary" disabled={busy || cloud.syncing} onPress={() => void run(async () => {
+      {(cloud.account || !!cloud.saved?.length) && <Row gap={8}>
+          <Button title="切换账号" style={{flex:1}} disabled={busy || cloud.syncing} onPress={() => setSwitching(true)}/>
+          {cloud.account && <Button title="退出登录" variant="secondary" disabled={busy || cloud.syncing} onPress={() => void run(async () => {
             if (await confirmDialog('退出登录', '将移除当前账号的快捷登录，待同步记录保留在本机。')) await cloud.controller.logout();
-          })}/>
-        </Row>
-      </>}
+          })}/>}
+      </Row>}
     </Card>
     <Card style={{ gap: space.sm }}>
       <T weight="700">云同步</T>
@@ -102,5 +92,8 @@ export default function AccountScreen() {
           热量在本机按动作类别、实际组数、次数、重量与用时估算。体重未填时按 65 kg 计算。所有用户都可以查询共享系数。缺少系数时，邮箱账号由服务端补查，游客使用自己启用的 AI。也可在统计页立即校准。AI 只接收动作名称。
         </T>
     </Card>
-  </Screen>;
+  </Screen>
+  <AccountSheet open={switching} close={() => setSwitching(false)}
+    onLogin={() => router.push('/cloud')} />
+  </>;
 }

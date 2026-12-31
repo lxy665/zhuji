@@ -1,3 +1,4 @@
+import { AccountSheet, EmailLine } from '@/components/AccountSheet';
 import { errorMessage } from '@/lib/errors';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
@@ -35,6 +36,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
   useEffect(() => () => cloud.controller.cancelAdd(), [cloud.controller]);
   const { data, guestData, guestHasData } = useApp();
   const c = useColors();
+  const [switching, setSwitching] = useState(false);
   const [email, setEmail] = useState(cloud.adding ? cloud.suggestedEmail ?? '' : cloud.account?.email ?? '');
   useEffect(() => {
     if (cloud.adding && cloud.suggestedEmail) setEmail(cloud.suggestedEmail);
@@ -203,6 +205,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
         } />
     );
     return (
+      <>
       <Screen edges={requireEntry ? ['top', 'bottom'] : ['bottom']} bottomPadding={space.lg} contentStyle={styles.authScreen}>
         <View style={styles.authHeader}>
           <Image source={require('../../assets/images/icon.png')} style={styles.brandMark} />
@@ -263,9 +266,8 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
           ) : null}
         </Card>
 
-        {page === 'login' && !cloud.adding && cloud.saved?.map(item =>
-          <Button key={item.id} disabled={busy} variant="secondary" title={'切换到 ' + item.email}
-            onPress={() => void run(() => cloud.controller.switchTo(item))} />)}
+        {page === 'login' && !cloud.adding && !!cloud.saved?.length &&
+          <Button disabled={busy || cloud.syncing} variant="secondary" title="切换账号" onPress={() => setSwitching(true)}/>}
         <View style={styles.authFooter}>
           {requireEntry && !cloud.account && !resetting ? (
             <Button title="以游客身份使用" variant="ghost" compact disabled={busy}
@@ -283,6 +285,9 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
           )}
         </View>
       </Screen>
+      <AccountSheet open={switching} close={() => setSwitching(false)}
+        onLogin={() => { openPage('login'); setEmail(cloud.controller.getSnapshot().suggestedEmail ?? ''); }} />
+      </>
     );
   }
 
@@ -290,7 +295,7 @@ export default function CloudScreen({ requireEntry = false }: { requireEntry?: b
     <Screen contentStyle={{ gap: space.md }}>
       {cloud.account ? (
         <Card style={{ gap: space.sm }}>
-          <T weight="700">{cloud.account.email}</T>
+          <EmailLine email={cloud.account.email} />
           <T color={c.textSecondary}>{cloud.needsLogin ? '登录已失效，待同步修改保存在本机' : `待上传 ${pending} 条 · 待处理 ${conflicts.length} 条`}</T>
           {cloud.message ? <T color={c.textSecondary}>{cloud.message}</T> : null}
           <Button title={cloud.syncing ? '正在同步' : '立即同步'} disabled={cloud.syncing || cloud.needsLogin || busy}

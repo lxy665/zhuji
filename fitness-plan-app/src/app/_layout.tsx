@@ -79,7 +79,7 @@ function RootNavigator() {
         <Stack.Screen name="workout/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="challenges" options={{ title: "训练挑战" }} />
         <Stack.Screen name="account" options={{ title: '账号' }} />
-        <Stack.Screen name="cloud" options={{ title: '云同步' }} />
+        <Stack.Screen name="cloud" options={{ title: cloud.account && !cloud.needsLogin && !cloud.adding ? '云同步' : '账号' }} />
         <Stack.Screen name="arrange" options={{ title: '我的训练目标', headerShown: false }} />
         <Stack.Screen name="replan/[id]" options={{ title: '调整训练计划' }} />
         <Stack.Screen name="goal-overview" options={{ title: '训练安排' }} />
