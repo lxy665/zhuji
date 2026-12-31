@@ -1,4 +1,6 @@
 """Android releases. Store immutable APKs and metadata together on a persistent volume."""
+from contextlib import contextmanager
+from threading import Lock
 import base64
 import hashlib
 import json
@@ -41,6 +43,39 @@ def published_versions():
     return [r["version"] for r in listing()]
 
 
+_mutex = Lock()
+
+
+@contextmanager
+def release_lock():
+    # Serialize version selection and atomic metadata replacement across Linux workers.
+    ROOT.mkdir(parents=True, exist_ok=True)
+    with _mutex, (ROOT / ".publish.lock").open("a+b") as lock:
+        if os.name == "posix":
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def save(row):
+    temp = ROOT / (str(uuid4()) + ".tmp")
+    try:
+        temp.write_text(json.dumps(row, ensure_ascii=False), encoding="utf8")
+        temp.replace(ROOT / (row["version"] + ".json"))
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def public(row):
+    if not row:
+        return None
+    return {k: v for k, v in row.items() if k != "history"}
+
+
+def active(rows):
+    return next((r for r in rows if not r.get("withdrawn")), None)
+
+
 class Chunk(BaseModel):
     upload: UUID
     offset: int = Field(ge=0, lt=LIMIT)
@@ -51,6 +86,7 @@ class Publish(BaseModel):
     version: str = Field(pattern=VERSION)
     notes: str = Field(min_length=1, max_length=1200)
     upload: UUID | None = None
+    restore: str | None = Field(default=None, max_length=64)
     size: int = Field(gt=0, le=LIMIT)
     reuse: str | None = Field(default=None, pattern=VERSION)
 
@@ -96,15 +132,26 @@ def validate_apk(path: Path):
 
 @router.post("/admin/releases/publish")
 def publish(body: Publish, admin: Admin):
+    with release_lock():
+        return publish_locked(body, admin)
+
+
+def publish_locked(body, admin):
     rows = listing()
+    previous = next((r for r in rows if r["version"] == body.version), None)
+    if (previous and not previous.get("withdrawn")) or body.restore != (previous or {}).get("withdrawn"):
+        raise HTTPException(409, "版本状态已变化，请刷新发布历史")
+    top = active(rows)
     if not body.notes.strip() or bool(body.upload) == bool(body.reuse):
         raise HTTPException(422, "请填写更新说明并选择一个安装包")
-    if rows and key(body.version) <= key(rows[0]["version"]):
+    if top and key(body.version) <= key(top["version"]):
         raise HTTPException(409, "版本号必须高于已发布版本")
     if body.reuse:
         source = next((r for r in rows if r["version"] == body.reuse), None)
         if not source or source["size"] != body.size:
             raise HTTPException(404, "找不到原安装包")
+        if source.get("withdrawn") and source != previous:
+            raise HTTPException(409, "请选择可用的安装包")
         digest = source["sha256"]
         if not (ROOT / (digest + ".apk")).is_file():
             raise HTTPException(404, "原安装包已丢失，请重新上传")
@@ -113,19 +160,21 @@ def publish(body: Publish, admin: Admin):
         if not path.exists() or path.stat().st_size != body.size:
             raise HTTPException(422, "上传尚未完成")
         validate_apk(path)
+        if apk_version(path) != body.version:
+            raise HTTPException(422, "版本号与安装包不一致。请填写包内版本号，验证更新流程可选择复用安装包。")
         with path.open("rb") as file:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
         path.replace(ROOT / (digest + ".apk"))
     row = dict(version=body.version, notes=body.notes.strip(), size=body.size, sha256=digest,
                published=datetime.now(timezone.utc).isoformat(), reuse=body.reuse)
-    temp = ROOT / (str(uuid4()) + ".tmp")
-    temp.write_text(json.dumps(row), encoding="utf8")
-    try:
-        os.link(temp, ROOT / (body.version + ".json"))
-    except FileExistsError:
-        raise HTTPException(409, "该版本已发布")
-    finally:
-        temp.unlink(missing_ok=True)
+    if previous:
+        row["history"] = [*previous.get("history", []), public(previous)]
+        row["revision"] = uuid4().hex
+        if body.reuse == body.version:
+            row["reuse"] = previous.get("reuse")
+            if not row["reuse"] and apk_version(ROOT / (digest + ".apk")) != body.version:
+                raise HTTPException(422, "原安装包版本不匹配，请重新上传")
+    save(row)
     return {"data": row}
 
 
@@ -178,27 +227,30 @@ def apk_version(path: Path):
 
 def admin_listing():
     rows = listing()
-    if rows and not rows[0].get("reuse"):
-        top = rows[0]
+    top = active(rows)
+    if top and not top.get("reuse"):
         original = apk_version(ROOT / (top["sha256"] + ".apk"))
         if original and key(original) < key(top["version"]):
             top["reuse"] = original
         elif not original:
-            top["reuse"] = next((row["version"] for row in reversed(rows[1:])
-                                 if row["sha256"] == top["sha256"]), None)
+            top["reuse"] = next((row["version"] for row in reversed(rows) if row != top
+                                 and row["sha256"] == top["sha256"]), None)
     return rows
 
 
 class Withdrawal(BaseModel):
+    published: str | None = Field(default=None, max_length=64)
     version: str = Field(pattern=VERSION)
 
 
 @router.post("/admin/releases/withdraw")
 def withdraw(body: Withdrawal, admin: Admin):
-    rows = admin_listing()
-    if not rows or rows[0]["version"] != body.version or not rows[0].get("reuse"):
-        raise HTTPException(409, "只能撤回最新的复用版本")
-    (ROOT / (body.version + ".json")).unlink(missing_ok=True)
+    with release_lock():
+        top = active(admin_listing())
+        if not top or top["version"] != body.version or (body.published and body.published != top["published"]):
+            raise HTTPException(409, "只能撤回当前推送的版本，请刷新发布历史")
+        top["withdrawn"] = datetime.now(timezone.utc).isoformat()
+        save(top)
     return {"data": {"withdrawn": body.version}}
 
 
@@ -209,7 +261,7 @@ def history(admin: Admin):
 
 def website_release():
     for row in listing():
-        if row.get("reuse"):
+        if row.get("withdrawn") or row.get("reuse"):
             continue
         path = ROOT / (row["sha256"] + ".apk")
         if not path.is_file() or path.stat().st_size != row["size"]:
@@ -222,7 +274,7 @@ def website_release():
 @router.get("/app/releases/website")
 def website(response: Response):
     response.headers["Cache-Control"] = "no-store"
-    return {"data": {"latest": website_release()}}
+    return {"data": {"latest": public(website_release())}}
 
 
 @router.get("/app/releases/latest")
@@ -231,14 +283,18 @@ def latest(response: Response, current: str = "0.0.0"):
     if not re.fullmatch(VERSION, current):
         raise HTTPException(422, "版本号格式不正确")
     rows = listing()
-    return {"data": {"latest": rows[0] if rows and key(rows[0]["version"]) > key(current) else None}}
+    top = active(rows)
+    installed = next((row for row in rows if row["version"] == current), None)
+    return {"data": {"latest": public(top) if top and key(top["version"]) > key(current) else None,
+                     "current": public(installed)}}
 
 
 @router.get("/app/releases/{digest}.apk")
 def download(digest: str):
-    if not any(row["sha256"] == digest for row in listing()):
+    if not any(row["sha256"] == digest and not row.get("withdrawn") for row in listing()):
         raise HTTPException(404, "安装包不存在")
     path = ROOT / (digest + ".apk")
     if not path.is_file():
         raise HTTPException(404, "安装包不可用")
-    return FileResponse(path, media_type="application/vnd.android.package-archive", filename="zhuji.apk")
+    return FileResponse(path, media_type="application/vnd.android.package-archive", filename="zhuji.apk",
+                        headers={"Cache-Control": "no-store"})

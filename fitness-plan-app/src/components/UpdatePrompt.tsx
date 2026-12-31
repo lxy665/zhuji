@@ -15,7 +15,10 @@ const phases = {
 };
 type Progress = { stage: keyof typeof phases; done: number; total: number };
 const initial: Progress = { stage: 'connect', done: 0, total: 0 };
-type Release = { version: string; notes: string; sha256: string; size: number };
+type Release = { revision?: string; withdrawn?: string; version: string; notes: string; sha256: string; size: number };
+const identity = (r: Release) => r.version + r.sha256 + (r.revision ?? '');
+const queryRelease = () => request<{latest?: Release; current?: Release}>(cloudBase,
+  '/app/releases/latest?current=' + encodeURIComponent(appVersion));
 const last = 'fitplan.update.last';
 const ignored = 'fitplan.update.ignore';
 const seen = 'fitplan.update.seen';
@@ -25,6 +28,7 @@ export let checkUpdate = () => {};
 export function UpdatePrompt() {
   const c = useColors();
   const [release, show] = useState<Release>();
+  const [info, setInfo] = useState<{notes:string; withdrawn:boolean}>();
   const [skip, select] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState('');
@@ -37,7 +41,7 @@ export function UpdatePrompt() {
     let active = true;
     let checking = false;
     let manualRequested = false;
-    let visible = false;
+    let visible = '';
     const check = async (manual: boolean) => {
       if (!active || Platform.OS !== 'android') return;
       if (!manual && AppState.currentState !== 'active') return;
@@ -45,28 +49,35 @@ export function UpdatePrompt() {
       if (checking) return;
       checking = true;
       try {
-        const { latest } = await request<{latest?: Release}>(cloudBase,
-          '/app/releases/latest?current=' + encodeURIComponent(appVersion));
+        const { latest, current } = await queryRelease();
         const [previous, time, skipId] = await Promise.all([seen, last, ignored].map(key=>AsyncStorage.getItem(key)));
         if (!active || AppState.currentState !== 'active') return;
         const startup = cold;
         cold = false;
+        if (visible && (!latest || identity(latest) !== visible) && !listenerRef.current) {
+          visible = ''; show(undefined); setHint('');
+        }
         if (!latest) {
-          if (manualRequested) notify('已是最新版本', '铸己  ·  v' + appVersion, true);
+          if (manualRequested) setInfo({
+            withdrawn: !!current?.withdrawn,
+            notes: current?.notes?.trim() || (appVersion === '3.3.14'
+              ? '检查更新时可以查看本版说明。后台撤回版本后，更新提示会在下次检查时同步调整。'
+              : '暂未提供本版本的更新说明。'),
+          });
           return;
         }
-        const id = latest.version + latest.sha256;
+        const id = identity(latest);
         if (!manualRequested && (skipId === id ||
           (previous === id && (!startup || Date.now() - Number(time) < 86400000)))) return;
         if (visible) return;
-        visible = true;
+        visible = id; setInfo(undefined);
         select(false); setHint(''); show(latest);
         await AsyncStorage.multiSet([[seen,id],[last,String(Date.now())]]);
       } catch {
         if (manualRequested && active && !visible) notify('暂时无法检查更新', '请检查网络后重试。');
       } finally { checking = false; manualRequested = false; }
     };
-    onHidden.current = () => { visible = false; };
+    onHidden.current = () => { visible = ''; };
     checkUpdate = () => void check(true);
     const timer = setTimeout(() => void check(false), 1300);
     const poll = setInterval(() => void check(false), 60000);
@@ -75,10 +86,31 @@ export function UpdatePrompt() {
     });
     return () => { active = false; clearTimeout(timer); clearInterval(poll); listener.remove(); };
   }, []);
+  if (!release && info) return (
+    <Modal transparent animationType="fade" onRequestClose={() => setInfo(undefined)}>
+      <View style={{flex:1,backgroundColor:'#081c344d',justifyContent:'center',padding:24}}>
+        <View style={{backgroundColor:c.bg,borderRadius:28,padding:22,gap:16,maxHeight:'80%'}}>
+          <Row gap={12}>
+            <View style={{backgroundColor:c.primary,width:38,height:38,borderRadius:19,alignItems:'center',justifyContent:'center'}}>
+              <T size={22} color="#fff" weight="700">{info.withdrawn ? 'i' : '✓'}</T>
+            </View>
+            <View style={{flex:1}}>
+              <T size={21} weight="700">{info.withdrawn ? '当前版本已撤回' : '已是最新版本'}</T>
+              <T color={c.textSecondary}>铸己  ·  v{appVersion}</T>
+            </View>
+          </Row>
+          {info.withdrawn && <T>暂时没有更高版本可用，无需降级。</T>}
+          <T color={c.primary} weight="700">本版更新说明</T>
+          <ScrollView style={{flexGrow:0,flexShrink:1}}><T>{info.notes}</T></ScrollView>
+          <Button title="知道了" onPress={() => setInfo(undefined)} />
+        </View>
+      </View>
+    </Modal>
+  );
   if (!release) return null;
   const dismiss = async () => {
     if (busy) return;
-    if (skip) await AsyncStorage.setItem(ignored, release.version + release.sha256).catch(() => notify('无法保存提醒偏好'));
+    if (skip) await AsyncStorage.setItem(ignored, identity(release)).catch(() => notify('无法保存提醒偏好'));
     close();
   };
   const install = async () => {
@@ -87,6 +119,12 @@ export function UpdatePrompt() {
     setBusy(true); setHint('');
     listenerRef.current = DeviceEventEmitter.addListener('FitplanUpdateProgress', setProgress);
     try {
+      const {latest} = await queryRelease();
+      if (!latest || identity(latest) !== identity(release)) {
+        close();
+        checkUpdate();
+        return;
+      }
       const permission = await NativeModules.FitplanUpdate.install(cloudBase, release.sha256);
       if (permission) setHint('允许铸己安装应用后，返回再点「去更新」，无需重复下载。');
       else close();

@@ -367,7 +367,15 @@ th {background:#f1f5fc}
 .deepseek-card .error { margin: 0; }
 
 .release-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-top:20px}
-.release-page .release-panel{height:auto;max-height:80vh;overflow:auto;padding:26px;display:block}
+.release-page .release-panel{height:var(--editor-height,68dvh);box-sizing:border-box;max-height:none;overflow:auto;padding:26px;display:flex;flex-direction:column}
+.release-page .release-panel form{display:flex;flex-direction:column;flex:1 0 auto}
+.release-panel .release-notes{display:flex;flex-direction:column;flex:1 0 auto}
+.release-panel .release-notes textarea{flex:1 0 96px;min-height:96px;resize:none}
+.release-panel article small.withdrawn{background:#fff1da;color:#93470b}
+.release-panel summary{cursor:pointer;color:#275990;font-size:14px;margin:10px 0}
+.release-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}
+.release-actions button{font-size:14px;padding:8px 15px;border-radius:99px}
+.release-panel .apk-file,.release-panel form>button{flex-shrink:0}
 .release-page .release-history{display:flex;flex-direction:column;box-sizing:border-box;height:var(--editor-height,auto);min-height:0;overflow:hidden}
 .release-history>h2{flex:none;margin:0 0 12px}
 .release-history-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding-right:12px;outline-offset:-2px}

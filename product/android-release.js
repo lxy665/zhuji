@@ -1,20 +1,29 @@
 const downloads = Array.from(document.querySelectorAll('[data-android]'));
 const notices = Array.from(document.querySelectorAll('[data-release-info]'));
-const source = 'https://github.com/lxy665/zhuji/releases/latest';
+const original = new Map(downloads.map(link => [link, link.textContent]));
 let pendingRelease;
-function displayRelease(row) {
+function displayRelease(row, unavailable = false) {
   const ok = row && !row.reuse && /^\d+\.\d+\.\d+$/.test(row.version) &&
     /^[a-f0-9]{64}$/.test(row.sha256) && Number.isSafeInteger(row.size) && row.size > 0;
   for (const link of downloads) {
-    link.href = ok ? '/api/app/releases/' + row.sha256 + '.apk' : source;
-    if (ok) link.download = 'zhuji-v' + row.version + '.apk';
-    else link.removeAttribute('download');
-    if (link.dataset.android === 'version') link.textContent = ok ? '下载铸己 v' + row.version + ' ↓' : '前往 GitHub 下载 ↗';
-    link.title = ok ? '铸己 Android v' + row.version : '在 GitHub 查看正式版本';
+    if (ok) {
+      link.href = '/api/app/releases/' + row.sha256 + '.apk';
+      link.download = 'zhuji-v' + row.version + '.apk';
+      link.removeAttribute('aria-disabled');
+      if (link.dataset.android === 'version') link.textContent = '下载铸己 v' + row.version + ' ↓';
+      else if (link.textContent !== original.get(link)) link.textContent = original.get(link);
+      link.title = '铸己 Android v' + row.version;
+    } else {
+      link.removeAttribute('href');
+      link.removeAttribute('download');
+      link.setAttribute('aria-disabled', 'true');
+      link.textContent = unavailable ? '暂时无法获取版本' : '暂无可下载版本';
+      link.title = '稍后再试';
+    }
   }
   for (const label of notices) {
     label.textContent = ok ? 'v' + row.version + ' · ' + (row.size / 1048576).toFixed(1) + ' MB · Android 正式版'
-      : '可在 GitHub Releases 下载 Android 正式版';
+      : unavailable ? '获取版本失败，请稍后刷新。' : '暂未发布 Android 正式版';
   }
   const notes = document.querySelector('[data-release-notes]');
   if (notes) {
@@ -29,7 +38,7 @@ function refreshRelease() {
   pendingRelease = fetch('/api/app/releases/website', {cache:'no-store',signal:abort.signal})
     .then(res => { if (!res.ok) throw Error(); return res.json(); })
     .then(({data}) => displayRelease(data.latest))
-    .catch(() => displayRelease(null))
+    .catch(() => displayRelease(null, true))
     .finally(() => { clearTimeout(timeout); pendingRelease = undefined; });
   return pendingRelease;
 }
@@ -41,5 +50,5 @@ for (const link of downloads) link.addEventListener('click', async e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   await refreshRelease();
-  window.location.assign(link.href);
+  if (link.hasAttribute('href')) window.location.assign(link.href);
 });
