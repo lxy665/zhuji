@@ -207,6 +207,24 @@ def history(admin: Admin):
     return {"data": {"items": admin_listing()}}
 
 
+def website_release():
+    for row in listing():
+        if row.get("reuse"):
+            continue
+        path = ROOT / (row["sha256"] + ".apk")
+        if not path.is_file() or path.stat().st_size != row["size"]:
+            continue
+        if apk_version(path) == row["version"]:
+            return row
+    return None
+
+
+@router.get("/app/releases/website")
+def website(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return {"data": {"latest": website_release()}}
+
+
 @router.get("/app/releases/latest")
 def latest(response: Response, current: str = "0.0.0"):
     response.headers["Cache-Control"] = "no-store"
