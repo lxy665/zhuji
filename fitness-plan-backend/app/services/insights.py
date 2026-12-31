@@ -291,6 +291,8 @@ def chart_data(db: Session, start: date, end: date, scope: str, version: str, mo
 
     versions.sort(key=version_key)
     current_version = versions[-1] if versions else None
+    from app.api.releases import published_versions
+    versions = sorted(set(versions).union(published_versions()), key=version_key)
     version_users = defaultdict(set)
     for row in recent_events:
         if row.name == "app_open":

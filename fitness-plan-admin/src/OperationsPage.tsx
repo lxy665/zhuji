@@ -45,6 +45,7 @@ export function OperationsPage({ session }: { session: AdminSession }) {
   const team=useData<{items:{id:string;email:string}[]}>(session,pane==='audit' ? '/admin/settings/team' : null,refresh);
   const query=new URLSearchParams({event:auditEvent,actor,days:auditDays}); if(!actor)query.delete('actor');
   const log=useData<{items:Audit[];page:number;total:number}>(session,pane==='audit' ? '/admin/settings/audit?'+new URLSearchParams([...query, ['page', String(auditPage)]]) : null,refresh);
+  const published=useData<{items:{version:string}[]}>(session,pane==='feedback'?'/admin/releases':null,refresh);
   const feedback=useData<{items:Feedback[]}>(session,pane==='feedback' ? '/admin/feedback?'+new URLSearchParams({category,status:state,version}) : null,refresh);
   const status=useData<Status>(session,pane==='system' ? '/admin/insights?scope=live&version='+encodeURIComponent(syncVersion) : null,refresh,30000);
   const health=useData<{status:string}>(session,pane==='system' ? '/health' : null,0,12000);
@@ -116,7 +117,7 @@ export function OperationsPage({ session }: { session: AdminSession }) {
     </>:null}
     {pane==='feedback'?<>
       <LiquidGlass {...cardMaterial} className="controls product-card">
-        <label>App 版本<input placeholder="全部版本" value={version} onChange={event=>setVersion(event.target.value)}/></label>
+        <label>App 版本<input list="feedback-versions" placeholder="全部版本" value={version} onChange={event=>setVersion(event.target.value)}/><datalist id="feedback-versions">{published.data?.items.map(r=><option key={r.version} value={r.version}/>)}</datalist></label>
         <label>类别<GlassSelect value={category} onValueChange={value=>setCategory(value)}><option value="">全部</option>
           {['problem','suggestion','other'].map(key=><option key={key} value={key}>{feedbackNames[key]}</option>)}</GlassSelect></label>
         <label>状态<GlassSelect value={state} onValueChange={value=>setState(value)}><option value="">全部</option>

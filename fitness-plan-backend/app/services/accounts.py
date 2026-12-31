@@ -197,6 +197,9 @@ def lock_by_refresh_token(db: Session, token: str, *, role: str) -> AuthSession:
 def refresh(db: Session, token: str, settings: Settings, request_id: str,
             *, role: str) -> Tokens:
     login_session = lock_by_refresh_token(db, token, role=role)
+    # Only an already valid mobile session can renew its inactivity deadline.
+    if role == "user":
+        login_session.expires_at = utc_now() + timedelta(days=settings.auth_refresh_days)
     tokens = issue_tokens(login_session, settings)
     audit(db, "refresh", request_id, login_session.owner_user_id)
     db.commit()

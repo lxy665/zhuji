@@ -2,7 +2,7 @@
   "expo": {
     "name": "铸己",
     "slug": "fitness-plan-app",
-    "version": "3.3.10",
+    "version": "3.3.11",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "fitnessplanapp",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.fitplan.app",
-      "versionCode": 70,
+      "versionCode": 71,
       "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "blockedPermissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
       "adaptiveIcon": {
